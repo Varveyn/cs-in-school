@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Знайди комп’ютер</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: one centered column, big tabs, big picture cards */
+:root{--bg:#eef5f7;--card:#fff;--fg:#14323d;--line:#9dbcc6;--accent:#0b6e86;--on:#fff;--ok:#d6f2d9;--try:#fff0c2;--screen:#8fd3e8;--body:#35525e;--font:"Nunito",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10222a;--card:#19323c;--fg:#eef7f9;--line:#42636f;--accent:#7fd4ea;--on:#08222b;--ok:#1f4d2b;--try:#574715;--screen:#8fd3e8;--body:#b4cbd3;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10222a;--card:#19323c;--fg:#eef7f9;--line:#42636f;--accent:#7fd4ea;--on:#08222b;--ok:#1f4d2b;--try:#574715;--screen:#8fd3e8;--body:#b4cbd3;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:700 20px/1.4 var(--font);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:720px;margin:auto;display:flex;flex-direction:column;gap:16px;text-align:center}
+h1{margin:0;font-size:1.7em}h2{margin:0;font-size:1.3em;text-wrap:balance}
+nav,.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;color:var(--fg);background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 20px;min-height:60px;cursor:pointer}
+button:focus-visible{outline:5px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"],.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid button.ok{background:var(--ok)}.grid button.try{background:var(--try);border-style:dashed}
+svg{width:100%;max-width:230px;height:auto;display:block;margin:auto}
+.big svg{max-width:340px}
+.big{background:var(--card);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:10px}
+p{margin:0}#msg{min-height:3em}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap">
+<main>
+<h1>Знайди комп’ютер</h1>
+<nav id="tabs"></nav>
+<section id="view" style="display:flex;flex-direction:column;gap:16px"></section>
+</main>
+<script>
+const S='var(--screen)',B='var(--body)';
+const r=(x,y,w,h,f,k=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k}" fill="${f}"/>`;
+const art=(s,n)=>`<svg viewBox="0 0 200 160" role="img" aria-label="${n}">${s}</svg>`;
+const keys=(x,y,n)=>Array.from({length:n},(_,i)=>r(x+i*13,y,9,6,S,1)).join('');
+const D=[
+{n:'Смартфон',s:r(68,10,64,140,B,12)+r(74,24,52,108,S,3)+`<circle cx="100" cy="141" r="4" fill="${S}"/>`,t:'Маленький. Поміщається в кишеню. По ньому можна телефонувати.',q:'Що можна покласти в кишеню і телефонувати?'},
+{n:'Планшет',s:r(25,22,150,116,B,12)+r(36,32,128,96,S,3),t:'Великий плаский екран. Торкаємося пальцем. Тримаємо двома руками.',q:'Що має великий екран без клавіатури, і його тримають у руках?'},
+{n:'Ноутбук',s:r(42,22,116,85,B)+r(49,29,102,71,S,2)+`<path d="M42 108H158L184 140H16Z" fill="${B}"/>`+keys(50,115,8)+keys(44,126,9),t:'Екран і клавіатура разом. Складається. Можна взяти з собою.',q:'Що складається і має клавіатуру?'},
+{n:'Настільний комп’ютер',s:r(8,18,122,86,B)+r(15,25,108,72,S,2)+r(60,104,18,18,B,0)+r(42,120,54,7,B,3)+r(144,18,46,110,B)+`<circle cx="167" cy="34" r="6" fill="${S}"/>`+r(20,134,100,20,B,4)+keys(25,141,7)+r(140,134,22,22,B,11),t:'Монітор, системний блок, клавіатура і миша. Стоїть на столі.',q:'Що стоїть на столі і має окремий системний блок?'},
+{n:'Смарт-годинник',s:r(77,4,46,152,B,10)+r(55,35,90,90,B,24)+r(64,44,72,72,S,16)+`<path d="M100 58V80L118 90" stroke="${B}" stroke-width="7" fill="none" stroke-linecap="round"/>`,t:'Дуже маленький. Носимо на руці. Показує час.',q:'Що носять на руці?'}];
+const modes=[['learn','Вчимося'],['name','Знайди'],['use','Відгадай']];
+let mode='learn',i=0,choices=2,target=-1,stars=0,solved=false;
+const $=id=>document.getElementById(id);
+const voice=()=>window.speechSynthesis?.getVoices().find(v=>v.lang.toLowerCase().startsWith('uk'));
+function say(t){const v=voice();if(!v)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.85;speechSynthesis.speak(u)}
+function btn(label,fn,cls){const b=document.createElement('button');b.type='button';b.innerHTML=label;b.onclick=fn;if(cls)b.className=cls;return b}
+function row(...c){const d=document.createElement('div');d.className='row';d.append(...c);return d}
+function el(html,cls){const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;return d}
+const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.random()*(j+1)|0;[a[j],a[k]]=[a[k],a[j]]}return a};
+function render(){
+ $('tabs').replaceChildren(...modes.map(([m,l])=>{const b=btn(l,()=>{mode=m;m==='learn'?render():next()});b.setAttribute('aria-pressed',m===mode);return b}));
+ if(mode==='learn')learn();
+}
+function learn(){
+ const d=D[i],v=$('view');
+ const move=s=>()=>{i=(i+s+D.length)%D.length;render();say(D[i].n+'. '+D[i].t)};
+ const nav=[btn('← Назад',move(-1)),btn('Далі →',move(1),'primary')];
+ if(voice())nav.splice(1,0,btn('🔊 Послухати',()=>say(d.n+'. '+d.t)));
+ v.replaceChildren(el(art(d.s,d.n)+`<h2>${d.n}</h2><p>${d.t}</p>`,'big'),row(...nav),el(`${i+1} з ${D.length}`));
+}
+function next(){
+ render();solved=false;
+ let t;do{t=Math.random()*D.length|0}while(t===target);target=t;
+ const d=D[t],text=mode==='name'?`Де ${d.n.toLowerCase()}?`:d.q;
+ const opts=shuffle([t,...shuffle([...D.keys()].filter(k=>k!==t)).slice(0,choices-1)]);
+ const grid=el('','grid'),msg=el('');msg.id='msg';msg.setAttribute('aria-live','polite');
+ const nextB=btn('Далі →',()=>{next();},'primary');nextB.hidden=true;
+ opts.forEach((k,n)=>{const b=btn(art(D[k].s,'Картинка '+(n+1)),()=>{
+  if(solved)return;
+  if(k===t){solved=true;stars++;b.className='ok';msg.textContent=`⭐ Молодець! Це ${d.n.toLowerCase()}.`;nextB.hidden=false;$('stars').textContent='⭐ '+stars}
+  else{b.className='try';msg.textContent=`Це ${D[k].n.toLowerCase()}. Спробуй ще!`}
+  say(msg.textContent.replace('⭐',''));
+ });grid.append(b)});
+ const levels=row(...[2,3,4].map(n=>{const b=btn(n+' картинки',()=>{choices=n;next()});b.setAttribute('aria-pressed',n===choices);return b}));
+ const head=[el(`<h2>${text}</h2>`)];if(voice())head.push(row(btn('🔊 Послухати',()=>say(text))));
+ const s=el('⭐ '+stars);s.id='stars';
+ $('view').replaceChildren(...head,grid,msg,row(nextB),s,levels);
+ say(text);
+}
+window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(mode==='learn')render()});
+render();
+</script>
+
+</body></html>
